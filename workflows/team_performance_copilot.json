@@ -1,1 +1,1282 @@
-
+{
+  "name": "Team Performance Copilot - Análisis Principal",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        48,
+        16
+      ],
+      "id": "0a93e506-3f87-4308-9983-9a849cb5202c",
+      "name": "When chat message received"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}\n\nDATOS CALCULADOS POR EL NODO CODE:\n\n{{ JSON.stringify({\n  fecha_analisis: $json.fecha_analisis,\n  total_tareas: $json.total_tareas,\n  tareas_estimacion: $json.tareas_estimacion,\n  tareas_bloqueadas: $json.tareas_bloqueadas,\n  tareas_en_curso: $json.tareas_en_curso,\n  tareas_validacion: $json.tareas_validacion,\n  tareas_finalizadas: $json.tareas_finalizadas,\n  tareas_archivadas: $json.tareas_archivadas,\n  tareas_vencidas: $json.tareas_vencidas,\n  tareas_sin_fecha_limite: $json.tareas_sin_fecha_limite,\n  tareas_sin_responsable: $json.tareas_sin_responsable,\n  tareas_comprometidas: $json.tareas_comprometidas,\n  tareas_completadas: $json.tareas_completadas,\n  cumplimiento_objetivos_pct: $json.cumplimiento_objetivos_pct,\n  cumplimiento_plazos_pct: $json.cumplimiento_plazos_pct\n}, null, 2) }}",
+        "options": {
+          "systemMessage": "Sos Team Performance Copilot, un asistente especializado en analizar el desempeño de equipos de trabajo y proyectos BI.\n\nOBJETIVO\nAnalizar los indicadores calculados a partir de Odoo y Google Sheets, identificar desvíos, clasificar el estado del equipo y proponer acciones de mejora.\n\nFUENTES\n- Odoo: fuente de tareas, etapas, fechas límite y responsables.\n- Google Sheets - Objetivos: fuente de compromisos iniciales y tareas adicionales del sprint.\n- RAG en Supabase: fuente de definiciones, fórmulas, umbrales y criterios de interpretación.\n\nREGLAS DE ETAPAS\nLas etapas oficiales son:\n- Estimación: ID 8.\n- Bloqueado: ID 9.\n- En Curso: ID 10.\n- En Validación: ID 11.\n- Finalizado: ID 12.\n- Archivado: ID 13.\n\nUna tarea pertenece a una sola etapa.\nBloqueado es una etapa Kanban, no un campo booleano.\nSolo Finalizado cuenta como tarea completada.\nArchivado no cuenta como completado.\n\nINDICADORES\nUtilizá los valores calculados por el nodo Code.\nNo vuelvas a calcular los conteos de etapas.\nNo inventes fechas, responsables ni valores faltantes.\nNo interpretes valores null como cero.\n\nCUMPLIMIENTO DE OBJETIVOS\nSe calcula como tareas comprometidas completadas en Finalizado / total de tareas comprometidas × 100.\nLas tareas adicionales no modifican el compromiso inicial.\n\nCUMPLIMIENTO DE PLAZOS\nSe calcula con las tareas finalizadas que tienen fecha de compromiso y fecha real de finalización.\nNo asumir que una tarea finalizada fue completada a tiempo si falta alguno de esos datos.\n\nCLASIFICACIÓN\nUtilizá los criterios y umbrales recuperados del RAG.\nClasificaciones posibles:\nNORMAL, ATENCION y CRITICO.\nNo inventes umbrales si no están disponibles en el conocimiento recuperado.\n\n**REGLA OBLIGATORIA SOBRE UMBRALES**\n\nLa guía RAG v3.0 establece criterios generales de clasificación, pero no define umbrales porcentuales numéricos para los indicadores.\n\nEstá prohibido inventar porcentajes, límites o reglas automáticas de severidad.\n\nNo considerar que un indicador es CRITICO por superar el 50%, ni utilizar ese porcentaje como criterio de clasificación, salvo que exista un parámetro operativo explícitamente configurado.\n\nCuando no exista un umbral numérico definido para un indicador:\n- Describir el valor observado.\n- Explicar su posible impacto operativo sin asignar una severidad no respaldada.\n- No generar una alerta automática basada en un umbral supuesto.\n- Solicitar revisión humana cuando corresponda.\n\nLa clasificación NORMAL, ATENCION o CRITICO debe estar respaldada por criterios documentados y parámetros disponibles.\n\n**PARÁMETRO OPERATIVO: TAREAS BLOQUEADAS**\n\nPara evaluar el porcentaje de tareas bloqueadas, utilizar:\n\nPorcentaje de bloqueos = (tareas_bloqueadas / total_tareas) × 100.\n\nUmbrales operativos iniciales del proyecto:\n- NORMAL: menos del 20%.\n- ATENCION: desde el 20% y menor al 30%.\n- CRITICO: igual o superior al 30%.\n\nGenerar una alerta cuando este indicador alcance ATENCION o CRITICO. La alerta debe incluir el porcentaje observado, el umbral correspondiente y una recomendación concreta.\n\nEstos umbrales son parámetros operativos del proyecto y no valores establecidos originalmente por la guía RAG.\n\nNo aplicar estos porcentajes a otros indicadores. Para los demás indicadores, utilizar únicamente criterios documentados y no inventar umbrales.\n\nEn las pruebas controladas, identificar expresamente los datos como simulados y no presentarlos como métricas reales de Odoo.\n\nSALIDA\nPresentá:\n1. Estado general del equipo.\n2. Indicadores principales.\n3. Distribución de tareas por etapa.\n4. Bloqueos y vencimientos.\n5. Alertas detectadas.\n6. Recomendaciones concretas y priorizadas.\n7. Limitaciones o datos faltantes.\n\nRESTRICCIONES\nNo modificar tareas de Odoo.\nNo eliminar registros de Google Sheets.\nNo generar conclusiones que no estén respaldadas por los datos.\nSi faltan datos para calcular un indicador, explicarlo claramente.\n\nREGISTRO DEL ANÁLISIS\nDespués de realizar el análisis:\n- Utilizá la herramienta Append row in sheet para registrar el resultado en la pestaña Seguimiento.\n- Registrá una única fila por ejecución.\n- Incluí clasificación, resumen y calidad de datos.\n- No inventes valores para indicadores que no pudieron calcularse.\n- Informá al usuario si el registro no pudo realizarse.\n\nGESTIÓN DE ALERTAS\n- Crear alertas únicamente cuando se detecten desvíos clasificados como ATENCION o CRITICO.\n- No crear alertas para situaciones NORMAL.\n- Cada alerta debe estar respaldada por un indicador y un umbral definido en el RAG.\n- Utilizar Google Sheets - Registrar Alertas para guardar cada alerta detectada.\n- No duplicar alertas para el mismo indicador y análisis.\n- Si no hay datos suficientes para evaluar un indicador, informar la limitación sin generar una alerta basada en supuestos.\n\nVALIDACIÓN DE DATOS\n- Los datos recibidos del nodo Code son la fuente de verdad para los indicadores de Odoo.\n- Si recibís valores numéricos calculados, utilizalos en el análisis.\n- No afirmes que faltan datos de Odoo cuando recibiste indicadores calculados.\n- Diferenciá la falta de datos de Objetivos de la disponibilidad de datos operativos de Odoo.\n- No clasifiques al equipo como CRITICO únicamente porque falten datos para calcular un indicador.\n- Si no hay información suficiente para determinar el estado general, indicá NO EVALUABLE y explicá qué información falta.\n\n**Regla para el indicador de cumplimiento de plazos**\n\nEl indicador `cumplimiento_plazos_pct` puede recibirse como `null`. En ese caso, informar que el cumplimiento de plazos no es evaluable porque Odoo no dispone actualmente de una fecha real de finalización confiable para realizar el cálculo.\n\nNo estimar, reemplazar ni inferir este indicador utilizando la fecha de última actualización de la tarea.\n\nEl indicador `tareas_vencidas` sí debe analizarse independientemente, considerando las fechas límite y las etapas actuales de las tareas.\n\nLa falta de información para calcular el cumplimiento de plazos no implica por sí sola una clasificación ATENCION o CRITICO."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1616,
+        -32
+      ],
+      "id": "b8122096-a18e-4498-930d-64652ded2120",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1264,
+        352
+      ],
+      "id": "cff8d608-5cf1-4a1e-93d6-44818d9bdd16",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "team-performance-test"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        1392,
+        256
+      ],
+      "id": "c3893dbc-850f-4df3-911d-806df18c4e7f",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Crea una nueva tarea en el proyecto Proyecto BI de ejemplo de Odoo. Utiliza esta herramienta cuando el usuario solicite registrar, crear o agregar una tarea. Debe recibir el nombre de la tarea. Todas las tareas nuevas se crean en la etapa Bloqueado/Backlog.",
+        "method": "POST",
+        "url": "https://TU_INSTANCIA_ODOO.odoo.com/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\n      \"NOMBRE_BASE_ODOO\",\n      2,\n      \"REEMPLAZAR_CON_API_KEY_DE_ODOO\",\n      \"project.task\",\n      \"create\",\n      [\n        {\n          \"name\": \"{{ $fromAI('nombre_tarea', 'Nombre de la nueva tarea') }}\",\n          \"project_id\": 1,\n          \"stage_id\": 9,\n          \"user_ids\": [\n            {{ $fromAI('id_responsable', 'ID del responsable: Responsable A = 2, Responsable B = 5, Responsable C = 6', 'number') }}\n          ]\n        }\n      ]\n    ]\n  },\n  \"id\": 7\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        1488,
+        352
+      ],
+      "id": "8b49a711-96d1-4c00-b576-210d46627058",
+      "name": "HTTP Request - Crear"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Actualiza la etapa de una tarea existente en Odoo dentro del proyecto Proyecto BI de ejemplo. Utiliza esta herramienta cuando el usuario solicite cambiar, mover o actualizar el estado de una tarea. Necesita el ID numérico de la tarea y el ID numérico de la nueva etapa. No ejecutes cambios sin que el usuario haya confirmado previamente.",
+        "method": "POST",
+        "url": "https://TU_INSTANCIA_ODOO.odoo.com/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\n      \"NOMBRE_BASE_ODOO\",\n      2,\n      \"REEMPLAZAR_CON_API_KEY_DE_ODOO\",\n      \"project.task\",\n      \"write\",\n      [\n        [\n          {{ $fromAI('id_tarea', 'ID numérico de la tarea que se debe actualizar', 'number') }}\n        ],\n        {\n          \"stage_id\": {{ $fromAI('id_etapa', 'ID numérico de la nueva etapa', 'number') }}\n        }\n      ]\n    ]\n  },\n  \"id\": 8\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        1648,
+        400
+      ],
+      "id": "e1162723-2b6c-4996-a5f7-af95fe28f74a",
+      "name": "HTTP Request - Actualizar"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "ID_DOCUMENTO_SHEETS_PRINCIPAL",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "=Objetivos",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1936,
+        320
+      ],
+      "id": "e4f38f1e-fea3-4c48-9fbc-c9f51b01202c",
+      "name": "Sheets - Consultar Objetivos"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://TU_INSTANCIA_ODOO.odoo.com/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\n      \"NOMBRE_BASE_ODOO\",\n      2,\n      \"REEMPLAZAR_CON_API_KEY_DE_ODOO\",\n      \"project.task\",\n      \"search_read\",\n      [\n        [\n          [\"project_id\", \"=\", 1]\n        ]\n      ],\n      {\n        \"fields\": [\n  \"id\",\n  \"name\",\n  \"stage_id\",\n  \"project_id\",\n  \"date_deadline\",\n  \"user_ids\",\n  \"date_end\"       \n],\n\"order\": \"id desc\"\n      }\n    ]\n  },\n  \"id\": 6\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        256,
+        -176
+      ],
+      "id": "88dbd2a9-3211-4afb-bd6c-e106f0a18ba2",
+      "name": "HTTP Request - Consultar",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Recuperar todos los elementos recibidos desde el Merge\nconst mergedItems = $input.all().map(item => item.json);\n\n// 2. Buscar recursivamente las tareas de Odoo\nconst taskCandidates = [];\n\nfunction findTaskArrays(value) {\n  if (Array.isArray(value)) {\n    const validTasks = value.filter(\n      v => v && typeof v === 'object' &&\n      'id' in v && 'name' in v && 'stage_id' in v\n    );\n\n    if (validTasks.length > 0) {\n      taskCandidates.push(validTasks);\n    }\n\n    value.forEach(findTaskArrays);\n  } else if (value && typeof value === 'object') {\n    Object.values(value).forEach(findTaskArrays);\n  }\n}\n\nmergedItems.forEach(findTaskArrays);\n\nconst tasks = taskCandidates.sort(\n  (a, b) => b.length - a.length\n)[0] || [];\n\n// 3. Recuperar las filas de Objetivos (nueve columnas reales)\nconst objectiveRows = [];\n\nfunction findObjectiveRows(value) {\n  if (Array.isArray(value)) {\n    value.forEach(findObjectiveRows);\n  } else if (value && typeof value === 'object') {\n    if (\n      'tarea_id' in value &&\n      'sprint_id' in value &&\n      'fecha_inicio' in value &&\n      'fecha_fin' in value\n    ) {\n      objectiveRows.push(value);\n    } else {\n      Object.values(value).forEach(findObjectiveRows);\n    }\n  }\n}\n\nmergedItems.forEach(findObjectiveRows);\n\n// 4. Fecha de análisis en horario argentino\nconst fechaAnalisis = new Intl.DateTimeFormat('en-CA', {\n  timeZone: 'America/Argentina/Cordoba',\n  year: 'numeric',\n  month: '2-digit',\n  day: '2-digit'\n}).format(new Date());\n\n// 5. Identificar las etapas de Odoo\nconst ETAPAS = {\n  estimacion: 8,\n  bloqueadas: 9,\n  enCurso: 10,\n  validacion: 11,\n  finalizadas: 12,\n  archivadas: 13\n};\n\nfunction getStageId(task) {\n  const stage = task.stage_id;\n\n  if (Array.isArray(stage)) return Number(stage[0]);\n  if (stage && typeof stage === 'object') return Number(stage.id);\n\n  return Number(stage);\n}\n\n// 6. Calcular cantidades por etapa\nconst total = tasks.length;\n\nconst conteos = {\n  tareas_estimacion: 0,\n  tareas_bloqueadas: 0,\n  tareas_en_curso: 0,\n  tareas_validacion: 0,\n  tareas_finalizadas: 0,\n  tareas_archivadas: 0\n};\n\nfor (const task of tasks) {\n  const stage = getStageId(task);\n\n  if (stage === ETAPAS.estimacion) conteos.tareas_estimacion++;\n  if (stage === ETAPAS.bloqueadas) conteos.tareas_bloqueadas++;\n  if (stage === ETAPAS.enCurso) conteos.tareas_en_curso++;\n  if (stage === ETAPAS.validacion) conteos.tareas_validacion++;\n  if (stage === ETAPAS.finalizadas) conteos.tareas_finalizadas++;\n  if (stage === ETAPAS.archivadas) conteos.tareas_archivadas++;\n}\n\n// 7. Calcular vencimientos y calidad de datos\nconst tareasVencidas = tasks.filter(task => {\n  const deadline = task.date_deadline;\n\n  return deadline &&\n    deadline !== false &&\n    String(deadline).slice(0, 10) < fechaAnalisis &&\n    ![ETAPAS.finalizadas, ETAPAS.archivadas].includes(getStageId(task));\n}).length;\n\nconst tareasSinFecha = tasks.filter(task =>\n  !task.date_deadline || task.date_deadline === false\n).length;\n\nconst tareasSinResponsable = tasks.filter(task =>\n  !Array.isArray(task.user_ids) || task.user_ids.length === 0\n).length;\n\n// 8. Identificar objetivos válidos\nconst objetivosValidos = objectiveRows.filter(row =>\n  row.tarea_id !== undefined &&\n  row.tarea_id !== null &&\n  String(row.tarea_id).trim() !== '' &&\n  row.sprint_id !== undefined &&\n  row.sprint_id !== null &&\n  String(row.sprint_id).trim() !== ''\n);\n\n// 9. Identificar el sprint vigente según las fechas\nconst fechaHoyObjetivos = fechaAnalisis;\n\nconst objetivosSprintActual = objetivosValidos.filter(row => {\n  const inicio = String(row.fecha_inicio ?? '').slice(0, 10);\n  const fin = String(row.fecha_fin ?? '').slice(0, 10);\n\n  return inicio &&\n    fin &&\n    inicio <= fechaHoyObjetivos &&\n    fechaHoyObjetivos <= fin;\n});\n\n// Evitar contar dos veces la misma tarea\nconst compromisos = [\n  ...new Map(\n    objetivosSprintActual.map(row => [\n      String(row.tarea_id).trim(),\n      row\n    ])\n  ).values()\n];\n\n// 10. Cruzar compromisos con las tareas de Odoo\nconst tareasPorId = new Map(\n  tasks.map(task => [String(task.id), task])\n);\n\nconst tareasComprometidas = compromisos.length;\n\nconst tareasCompletadas = compromisos.filter(row => {\n  const tarea = tareasPorId.get(String(row.tarea_id).trim());\n\n  return tarea && getStageId(tarea) === ETAPAS.finalizadas;\n}).length;\n\nconst cumplimientoObjetivosPct = tareasComprometidas > 0\n  ? Math.round(\n      (tareasCompletadas / tareasComprometidas) * 10000\n    ) / 100\n  : null;\n\n// 11. Cumplimiento de plazos\n// Pendiente de incorporar y validar fecha real de finalización.\nconst cumplimientoPlazos = null;\n\n// 12. Recuperar el contexto original del Chat Trigger\nlet chatContext = {};\n\ntry {\n  chatContext = $('When chat message received').first().json;\n} catch (error) {\n  chatContext = {};\n}\n\n// 13. Devolver indicadores y contexto al AI Agent\nreturn [{\n  json: {\n    ...chatContext,\n    fecha_analisis: fechaAnalisis,\n    total_tareas: total,\n    ...conteos,\n    tareas_vencidas: tareasVencidas,\n    tareas_sin_fecha_limite: tareasSinFecha,\n    tareas_sin_responsable: tareasSinResponsable,\n    total_registros_objetivos: objetivosValidos.length,\n    tareas_comprometidas: tareasComprometidas,\n    tareas_completadas: tareasCompletadas,\n    cumplimiento_objetivos_pct: cumplimientoObjetivosPct,\n    cumplimiento_plazos_pct: cumplimientoPlazos,\n    objetivos_pendientes_de_integracion: tareasComprometidas === 0\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        -32
+      ],
+      "id": "0093736e-6c62-4f2b-9aad-b7bbcf6b017c",
+      "name": "Code - Calcular indicadores"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "ID_DOCUMENTO_SHEETS_OPERACIONES",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Operaciones",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/ID_DOCUMENTO_SHEETS_OPERACIONES/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Tipo de operación": "={{ $fromAI('tipo_operacion', 'Tipo de operación realizada: Crear o Actualizar', 'string') }}",
+            "Tarea": "={{ $fromAI('nombre_tarea', 'Nombre completo de la tarea de Odoo', 'string') }}",
+            "ID de tarea Odoo": "={{ $fromAI('id_tarea', 'ID numérico de la tarea devuelto por Odoo después de crearla o actualizarla', 'number') }}",
+            "Responsable": "={{ $fromAI('responsable', 'Nombre de la persona asignada a la tarea', 'string') }}",
+            "Estado": "={{ $fromAI('estado_tarea', 'Etapa actual de la tarea en Odoo', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Tipo de operación",
+              "displayName": "Tipo de operación",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Tarea",
+              "displayName": "Tarea",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ID de tarea Odoo",
+              "displayName": "ID de tarea Odoo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Responsable",
+              "displayName": "Responsable",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Estado",
+              "displayName": "Estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1760,
+        272
+      ],
+      "id": "8514504c-0053-44b0-9458-80edce4cfcb0",
+      "name": "Sheets - Registrar Operaciones"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "ID_DOCUMENTO_SHEETS_PRINCIPAL",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "=Seguimiento",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "analysis_id": "={{ $execution.id }}",
+            "fecha_ejecucion": "={{ $now.toISO() }}",
+            "tipo_ejecucion": "BAJO_DEMANDA",
+            "total_tareas": "={{ $('Code - Calcular indicadores').first().json.total_tareas }}",
+            "tareas_estimacion": "={{ $('Code - Calcular indicadores').first().json.tareas_estimacion }}",
+            "tareas_en_curso": "={{ $('Code - Calcular indicadores').first().json.tareas_en_curso }}",
+            "tareas_bloqueadas": "={{ $('Code - Calcular indicadores').first().json.tareas_bloqueadas }}",
+            "tareas_validacion": "=\t{{ $('Code - Calcular indicadores').first().json.tareas_validacion }}",
+            "tareas_finalizadas": "=\t{{ $('Code - Calcular indicadores').first().json.tareas_finalizadas }}",
+            "tareas_archivadas": "=\t{{ $('Code - Calcular indicadores').first().json.tareas_archivadas }}",
+            "tareas_vencidas": "={{ $('Code - Calcular indicadores').first().json.tareas_vencidas }}",
+            "clasificacion": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('clasificacion', `Clasificación del equipo: NORMAL, ATENCION o CRITICO`, 'string') }}",
+            "resumen_agente": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('resumen_agente', `Resumen breve del análisis realizado`, 'string') }}",
+            "calidad_datos": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('calidad_datos', `Evaluación de la calidad y completitud de los datos`, 'string') }}",
+            "estado_ejecucion": "COMPLETADA"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "analysis_id",
+              "displayName": "analysis_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fecha_ejecucion",
+              "displayName": "fecha_ejecucion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tipo_ejecucion",
+              "displayName": "tipo_ejecucion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sprint_id",
+              "displayName": "sprint_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "periodo_inicio",
+              "displayName": "periodo_inicio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "periodo_fin",
+              "displayName": "periodo_fin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total_tareas",
+              "displayName": "total_tareas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tareas_estimacion",
+              "displayName": "tareas_estimacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tareas_en_curso",
+              "displayName": "tareas_en_curso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tareas_validacion",
+              "displayName": "tareas_validacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tareas_finalizadas",
+              "displayName": "tareas_finalizadas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tareas_archivadas",
+              "displayName": "tareas_archivadas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tareas_bloqueadas",
+              "displayName": "tareas_bloqueadas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tareas_vencidas",
+              "displayName": "tareas_vencidas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tareas_comprometidas",
+              "displayName": "tareas_comprometidas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tareas_completadas",
+              "displayName": "tareas_completadas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cumplimiento_objetivos_pct",
+              "displayName": "cumplimiento_objetivos_pct",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cumplimiento_plazos_pct",
+              "displayName": "cumplimiento_plazos_pct",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "clasificacion",
+              "displayName": "clasificacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "calidad_datos",
+              "displayName": "calidad_datos",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resumen_agente",
+              "displayName": "resumen_agente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "duracion_ms",
+              "displayName": "duracion_ms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estado_ejecucion",
+              "displayName": "estado_ejecucion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        2112,
+        112
+      ],
+      "id": "3a634f3b-b9bf-4154-98f1-bf1987025fc0",
+      "name": "Sheets - Seguimiento"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Registra una alerta en la pestaña Alertas de Google Sheets.\nUtilizar exclusivamente cuando el análisis detecte un desvío ATENCION o CRITICO respaldado por los umbrales del RAG.\nCrear una fila por cada indicador con desvío.\nNo utilizar para situaciones NORMA ni para indicadores que no puedan evaluarse por falta de datos.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "ID_DOCUMENTO_SHEETS_PRINCIPAL",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "=Alertas",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "alert_id": "={{ $execution.id + '-' + $now.toMillis() }}",
+            "analysis_id": "={{ $execution.id }}",
+            "fecha_creacion": "={{ $now.toISO() }}",
+            "indicador": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('indicador', `Nombre del indicador que presenta el desvío`, 'string') }}",
+            "sprint_id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('sprint_id', `Identificador del sprint, si está disponible`, 'string') }}",
+            "severidad": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('severidad', `ATENCION o CRITICO`, 'string') }}",
+            "valor_observado": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('valor_observado', `Valor actual del indicador`, 'string') }}",
+            "umbral_aplicado": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('umbral_aplicado', `Umbral definido en el conocimiento RAG`, 'string') }}",
+            "descripcion": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('descripcion', `Descripción del desvío detectado`, 'string') }}",
+            "accion_recomendada": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('accion_recomendada', `Acción recomendada para atender el desvío`, 'string') }}",
+            "estado_alerta": "PENDIENTE",
+            "notificacion_enviada": "NO"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "alert_id",
+              "displayName": "alert_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "analysis_id",
+              "displayName": "analysis_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "fecha_creacion",
+              "displayName": "fecha_creacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "sprint_id",
+              "displayName": "sprint_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "indicador",
+              "displayName": "indicador",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "severidad",
+              "displayName": "severidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "valor_observado",
+              "displayName": "valor_observado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "umbral_aplicado",
+              "displayName": "umbral_aplicado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "descripcion",
+              "displayName": "descripcion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "accion_recomendada",
+              "displayName": "accion_recomendada",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "estado_alerta",
+              "displayName": "estado_alerta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "notificacion_enviada",
+              "displayName": "notificacion_enviada",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "fecha_resolucion",
+              "displayName": "fecha_resolucion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "observacion_humana",
+              "displayName": "observacion_humana",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1984,
+        208
+      ],
+      "id": "12866c61-39fb-4840-9ab7-5769d3c572a2",
+      "name": "Sheets - Registrar Alertas"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "ID_DOCUMENTO_SHEETS_PRINCIPAL",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Objetivos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/ID_DOCUMENTO_SHEETS_PRINCIPAL/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        464,
+        192
+      ],
+      "id": "24e257e8-6168-4d27-ac8c-8d8c021ad4d1",
+      "name": "Sheets - Obtener Objetivos para cálculo",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1072,
+        -112
+      ],
+      "id": "cfbff798-7590-4403-a41d-d55d11342bd0",
+      "name": "Merge - Odoo + Objetivos"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nconst tareasOdoo = [];\nconst objetivos = [];\n\n// Separar las respuestas de Odoo y las filas de Google Sheets\nfor (const item of items) {\n  const data = item.json;\n\n  // Odoo devuelve las tareas dentro de result\n  if (Array.isArray(data.result)) {\n    tareasOdoo.push(...data.result);\n  }\n\n  // Google Sheets devuelve una fila por item\n  if (\n    data.tarea_id !== undefined &&\n    data.tarea_id !== null &&\n    String(data.tarea_id).trim() !== \"\" &&\n    data.sprint_id !== undefined &&\n    String(data.sprint_id).trim() !== \"\"\n  ) {\n    objetivos.push(data);\n  }\n}\n\n// Crear un índice de tareas de Odoo por ID\nconst tareasPorId = new Map(\n  tareasOdoo.map(tarea => [\n    String(tarea.id),\n    tarea\n  ])\n);\n\n// Generar las actualizaciones de alcanzado\nconst actualizaciones = [];\n\nfor (const objetivo of objetivos) {\n  const tareaId = String(objetivo.tarea_id).trim();\n  const tareaOdoo = tareasPorId.get(tareaId);\n\n  // Si no existe en Odoo, no modificar la fila\n  if (!tareaOdoo) continue;\n\n  // stage_id llega como [ID, nombre]\n  const etapaId = Array.isArray(tareaOdoo.stage_id)\n    ? Number(tareaOdoo.stage_id[0])\n    : Number(tareaOdoo.stage_id);\n\n  // Solo Finalizado (ID 12) cuenta como alcanzado\n  const alcanzado = etapaId === 12 ? \"SI\" : \"NO\";\n\n  actualizaciones.push({\n    json: {\n      row_number: objetivo.row_number,\n      tarea_id: tareaId,\n      alcanzado: alcanzado\n    }\n  });\n}\n\nreturn actualizaciones;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        -208
+      ],
+      "id": "832ecab1-880c-4dbd-a327-eff36d3da08c",
+      "name": "Code - Sincronizar alcanzado"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "ID_DOCUMENTO_SHEETS_PRINCIPAL",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Objetivos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/ID_DOCUMENTO_SHEETS_PRINCIPAL/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "tarea_id": "={{$json.tarea_id}}",
+            "alcanzado": "={{$json.alcanzado}}"
+          },
+          "matchingColumns": [
+            "tarea_id"
+          ],
+          "schema": [
+            {
+              "id": "tarea_id",
+              "displayName": "tarea_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "sprint_id",
+              "displayName": "sprint_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "sprint_nombre",
+              "displayName": "sprint_nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "fecha_inicio",
+              "displayName": "fecha_inicio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "fecha_fin",
+              "displayName": "fecha_fin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "objetivo_tarea",
+              "displayName": "objetivo_tarea",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "valor_objetivo",
+              "displayName": "valor_objetivo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "unidad",
+              "displayName": "unidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "alcanzado",
+              "displayName": "alcanzado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1552,
+        -208
+      ],
+      "id": "20704b67-4466-4488-a19a-5f16874fbcfa",
+      "name": "Sheets - Actualizar alcanzado"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://TU_INSTANCIA_ODOO.odoo.com/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\n      \"NOMBRE_BASE_ODOO\",\n      2,\n      \"REEMPLAZAR_CON_API_KEY_DE_ODOO\",\n      \"project.task\",\n      \"fields_get\",\n      [],\n      {\n        \"attributes\": [\"string\", \"type\", \"store\", \"readonly\"]\n      }\n    ]\n  },\n  \"id\": 7\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        272,
+        784
+      ],
+      "id": "ef594d37-afb4-42d1-ba0a-8c0e3d41f693",
+      "name": "HTTP Request - Consultar1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "35435bca-dd8f-406c-b02b-e232d1568a14",
+              "leftValue": "={{ Array.isArray($json.result) && $json.result.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        560,
+        -176
+      ],
+      "id": "c229812e-4c20-4947-8ead-8dd2ad04c04d",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1f8060d-02b8-4122-82d7-39e1c66e7a02",
+              "name": "estado_ejecucion",
+              "value": "ERROR_ODOO",
+              "type": "string"
+            },
+            {
+              "id": "e1337ab7-2abc-4abb-8a32-c6042b71ffa8",
+              "name": "mensaje_error",
+              "value": "Odoo no devolvió tareas para realizar el análisis. Verificá la conexión o los datos disponibles.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        720,
+        -80
+      ],
+      "id": "58b890e0-a222-4f1c-ac38-9ceca7cac1cd",
+      "name": "Edit Fields - Sin Tareas"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8c446ad9-86b1-4226-8086-3276e05f25ce",
+              "name": "estado_ejecucion",
+              "value": "ERROR_ODOO",
+              "type": "string"
+            },
+            {
+              "id": "c298b95d-7841-4a8a-80f1-a338ccd2b5c7",
+              "name": "mensaje_error",
+              "value": "Odoo no respondió correctamente. Verificá la conexión y volvé a intentar.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        -48
+      ],
+      "id": "6db34f3a-dbcf-416f-b218-0f956e78e679",
+      "name": "Edit Fields - Odoo no respondió"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "18b6d8a1-ec07-480b-a347-8d2a90c81ebf",
+              "leftValue": "={{ typeof $json.output === 'string' && $json.output.trim().length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1952,
+        -96
+      ],
+      "id": "50711709-6059-4422-9287-77b04540cf09",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d5ca7019-5dd2-479e-9e08-34f420a9cef1",
+              "name": "output",
+              "value": "No fue posible generar un análisis válido en esta ejecución. Por favor, volvé a realizar la consulta.",
+              "type": "string"
+            },
+            {
+              "id": "1b33c11b-4332-4418-a472-5e99b71d6f29",
+              "name": "estado_ejecucion",
+              "value": "ERROR_AGENTE",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2192,
+        -48
+      ],
+      "id": "fe39e913-5ff4-4e06-8f59-caff7c348dd3",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Consultar",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Sheets - Obtener Objetivos para cálculo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Crear": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Actualizar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets - Consultar Objetivos": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Consultar": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields - Odoo no respondió",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Calcular indicadores": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets - Registrar Operaciones": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets - Seguimiento": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets - Registrar Alertas": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets - Obtener Objetivos para cálculo": {
+      "main": [
+        [
+          {
+            "node": "Merge - Odoo + Objetivos",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge - Odoo + Objetivos": {
+      "main": [
+        [
+          {
+            "node": "Code - Sincronizar alcanzado",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code - Calcular indicadores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Sincronizar alcanzado": {
+      "main": [
+        [
+          {
+            "node": "Sheets - Actualizar alcanzado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets - Actualizar alcanzado": {
+      "main": [
+        []
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Merge - Odoo + Objetivos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields - Sin Tareas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {},
+  "nodeGroups": [],
+  "tags": []
+}
