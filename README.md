@@ -72,6 +72,21 @@ Proceso:
 
 La consulta del conocimiento se integra en el workflow principal mediante la herramienta de recuperación vectorial conectada al agente. No existe un workflow independiente de consulta RAG.
 
+## Acceso a los archivos del proyecto
+
+### Workflows de n8n
+
+- [Workflow principal – Team Performance Copilot](workflows/team_performance_copilot.json)
+- [Workflow de ingesta RAG](workflows/rag_ingesta.json)
+
+### Documentación
+
+- [Guía de conocimiento RAG v3](rag/Team_Performance_Copilot_Guia_RAG_v3.pdf)
+
+### Evidencias
+
+Las capturas de pantalla de la implementación y las pruebas se encuentran en la carpeta [evidencias](evidencias/).
+
 ## 5. Tecnologías utilizadas
 
 | Tecnología | Función |
