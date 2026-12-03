@@ -106,6 +106,12 @@ Las capturas de pantalla de la implementación y las pruebas se encuentran en la
 
 Se utiliza un modelo cloud para el razonamiento y la generación de respuestas del agente. Esta decisión permite aprovechar un modelo de lenguaje sin requerir que el equipo ejecute localmente un modelo generativo de mayor exigencia computacional.
 
+La elección también considera los siguientes aspectos:
+
+- **Costo:** para el volumen de consultas esperado en esta implementación, se prioriza el uso de un servicio cloud, evitando invertir en hardware local adicional. El costo efectivo dependerá del consumo y de las condiciones del proveedor.
+- **Privacidad:** los datos operativos enviados al modelo deben tratarse considerando las políticas de seguridad y privacidad del proveedor. Por este motivo, se recomienda limitar la información transmitida a los indicadores necesarios para el análisis.
+- **Dependencia del proveedor:** el uso de Gemini implica depender de la disponibilidad y condiciones del servicio de Google. La arquitectura de n8n permite evaluar otro proveedor de modelos si fuera necesario.
+
 **Embeddings locales: Ollama**
 
 Se utiliza Ollama para generar embeddings localmente mediante `nomic-embed-text`, evitando depender de un servicio externo de embeddings para la ingesta documental.
