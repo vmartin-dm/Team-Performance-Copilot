@@ -301,40 +301,40 @@ Team-Performance-Copilot/
 ├── README.md
 │
 ├── workflows/
-│   ├── team_performance_copilot.json
-│   └── rag_ingesta.json
+│   ├── rag_ingesta.json
+│   └── team_performance_copilot.json
 │
 ├── rag/
-│   └── guia_rag_v3.pdf
+│   └── Team_Performance_Copilot_Guia_RAG_v3.pdf
 │
 └── evidencias/
+    ├── README.md
     ├── 01_workflow_principal.png
-    ├── 02_workflow_ingesta_rag.png
+    ├── 02_ingesta_rag.png
     ├── 03_indicadores.png
     ├── 04_datos_odoo.png
-    ├── 05_objetivos_sheets.png
-    ├── 06_sincronizacion_objetivos.png
-    ├── 07_seguimiento_sheets.png
-    ├── 08_alertas_sheets.png
+    ├── 05_obtener_objetivos.png
+    ├── 06_sincronizar_alcanzado.png
+    ├── 07_seguimiento.png
+    ├── 08_alertas.png
     ├── 09_prueba_normal.png
-    ├── 10_prueba_critica.png
-    ├── 11_validacion_odoo.png
-    └── 12_validacion_agente.png
+    ├── 10_prueba_critico.png
+    ├── 11_validacion_agente.png
+    └── 12_validacion_odoo.png
 ```
 
 Los workflows compartidos en este repositorio son versiones sanitizadas para documentación. Se reemplazaron credenciales, identificadores y datos de instancia por valores genéricos. Para utilizarlos en otra instalación es necesario configurar nuevamente las conexiones y los parámetros correspondientes.
 
 ## 14. Evidencias
 
-Las capturas incluidas en la carpeta `evidencias/` documentan:
+La carpeta `evidencias/` contiene capturas que documentan:
 
-- Arquitectura de los workflows.
-- Integración de las fuentes.
-- Cálculo de indicadores.
-- Sincronización de objetivos.
+- Arquitectura del workflow principal y de ingesta RAG.
+- Integración de Odoo y Google Sheets.
+- Cálculo y sincronización de indicadores.
 - Registro de seguimiento y alertas.
 - Pruebas de clasificación NORMAL y CRITICO.
-- Validaciones de errores de Odoo y del agente.
+- Validaciones de errores del agente y de Odoo.
 
 ## 15. System Prompt del AI Agent
 
